@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-# .env is gitignored, so create it from the template on first run
-[ -f .env ] || cp .env.example .env
+if [ ! -f .env ]; then
+  [ -f .env.example ] || { echo "ERROR: .env.example not found in $(pwd)" >&2; exit 1; }
+  cp .env.example .env
+fi
 
-# psql client for ad-hoc queries
 sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client

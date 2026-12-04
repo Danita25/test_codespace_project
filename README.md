@@ -3,12 +3,12 @@
 PostgreSQL monitoring stack: Prometheus, Grafana, and Alertmanage set up, with simulated failure scenarios and incident runbooks.
 
 ## Roadmap
-[x] PostgreSQL via Docker Compose (pg_stat_statements, slow query logging)
-[x] postgres_exporter + Prometheus
-[ ] Grafana dashboards
-[ ] Alert rules (Alertmanager)
-[ ] Workload generator
-[ ] Failure scenarios + runbooks (incidents/)
+- PostgreSQL via Docker Compose (pg_stat_statements, slow query logging)
+- postgres_exporter + Prometheus
+- Grafana dashboards
+- Alert rules (Alertmanager)
+- Workload generator
+- Failure scenarios + runbooks (incidents/)
 
 ## Quick start
 ```bash
