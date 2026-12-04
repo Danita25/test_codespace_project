@@ -15,7 +15,7 @@ PostgreSQL monitoring stack: Prometheus, Grafana, and Alertmanage set up, with s
 cp .env.example .env   # set a real password
 docker compose up -d
 docker compose ps      # postgres should report "healthy"
-docker exec -it pg-primary psql -U app -d appdb -c "SELECT version();"
+docker exec -it pg-primary psql -U postgres -d appdb -c "SELECT version();"
 ./scripts/smoke-test.sh
 ```
 Prometheus UI: http://localhost:9090 (Status → Targets)
@@ -26,4 +26,4 @@ Init scripts only run on an empty data volume. After changing anything in db/ini
 1. Repository page: Code → Codespaces → Create codespace on main.
 2. Wait for the container build. .env is created from .env.example automatically.
 3. In the terminal: docker compose up -d
-4. Connect: psql -h localhost -U app -d appdb
+4. Connect: psql -h localhost -U postgres -d appdb
