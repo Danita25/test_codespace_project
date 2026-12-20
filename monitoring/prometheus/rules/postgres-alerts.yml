@@ -1,0 +1,21 @@
+
+groups:
+  - name: postgres-alerts
+    rules:
+      - alert: PostgresExporterCannotConnect
+        expr: pg_up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL exporter cannot connect to PostgreSQL"
+          description: "The PostgreSQL exporter is running but cannot establish a connection to PostgreSQL. Check database availability, connectivity and exporter credentials. Instance: {{ $labels.instance_name }}."
+
+      - alert: PostgresExporterScrapeFailed
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus cannot scrape PostgreSQL exporter"
+          description: "Prometheus failed to scrape the PostgreSQL exporter. PostgreSQL health metrics may be unavailable. Check exporter availability and connectivity."
