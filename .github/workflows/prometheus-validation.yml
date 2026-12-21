@@ -1,0 +1,42 @@
+
+name: Prometheus Validation
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate-prometheus:
+    name: Validate Prometheus configuration and alerts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Prometheus configuration
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool \
+            prom/prometheus:v2.53.0 \
+            check config /etc/prometheus/prometheus.yml
+
+      - name: Validate PostgreSQL alert rules
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool \
+            prom/prometheus:v2.53.0 \
+            check rules /etc/prometheus/rules/postgres-alerts.yml
+
+      - name: Test PostgreSQL alert rules
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/monitoring:ro" \
+            --entrypoint promtool \
+            prom/prometheus:v2.53.0 \
+            test rules /monitoring/tests/postgres-alerts.test.yml
