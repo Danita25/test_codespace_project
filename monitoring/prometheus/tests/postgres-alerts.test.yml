@@ -1,0 +1,71 @@
+
+rule_files:
+  - ../rules/postgres-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # Test 1: exporter can be scraped, but cannot connect to PostgreSQL.
+  - name: postgres-connection-failure
+    interval: 15s
+    input_series:
+      - series: 'up{job="postgres", instance="postgres_exporter:9187", instance_name="pg-primary"}'
+        values: '1+0x4'
+
+      - series: 'pg_up{job="postgres", instance="postgres_exporter:9187", instance_name="pg-primary"}'
+        values: '0+0x4'
+
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="PostgresExporterCannotConnect", alertstate="pending"}'
+        eval_time: 45s
+        exp_samples:
+          - labels: 'ALERTS{alertname="PostgresExporterCannotConnect", alertstate="pending", instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", severity="critical"}'
+            value: 1
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PostgresExporterCannotConnect
+        exp_alerts:
+          - exp_labels:
+              instance: postgres_exporter:9187
+              instance_name: pg-primary
+              job: postgres
+              severity: critical
+            exp_annotations:
+              summary: "PostgreSQL exporter cannot connect to PostgreSQL"
+              description: "The PostgreSQL exporter is running but cannot establish a connection to PostgreSQL. Check database availability, connectivity and exporter credentials. Instance: pg-primary."
+
+      - eval_time: 1m
+        alertname: PostgresExporterScrapeFailed
+        exp_alerts: []
+
+  # Test 2: Prometheus cannot scrape the exporter.
+  - name: postgres-exporter-scrape-failure
+    interval: 15s
+    input_series:
+      - series: 'up{job="postgres", instance="postgres_exporter:9187", instance_name="pg-primary"}'
+        values: '0+0x4'
+
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="PostgresExporterScrapeFailed", alertstate="pending"}'
+        eval_time: 45s
+        exp_samples:
+          - labels: 'ALERTS{alertname="PostgresExporterScrapeFailed", alertstate="pending", instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", severity="warning"}'
+            value: 1
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PostgresExporterScrapeFailed
+        exp_alerts:
+          - exp_labels:
+              instance: postgres_exporter:9187
+              instance_name: pg-primary
+              job: postgres
+              severity: warning
+            exp_annotations:
+              summary: "Prometheus cannot scrape PostgreSQL exporter"
+              description: "Prometheus failed to scrape the PostgreSQL exporter. PostgreSQL health metrics may be unavailable. Check exporter availability and connectivity."
+
+      - eval_time: 1m
+        alertname: PostgresExporterCannotConnect
+        exp_alerts: []
