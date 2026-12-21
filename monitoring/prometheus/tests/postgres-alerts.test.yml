@@ -1,4 +1,3 @@
-
 rule_files:
   - ../rules/postgres-alerts.yml
 
@@ -69,3 +68,97 @@ tests:
       - eval_time: 1m
         alertname: PostgresExporterCannotConnect
         exp_alerts: []
+
+  # Test 3: Normal connection usage at 70% should trigger no alerts.
+  - name: postgres-connection-usage-normal
+    interval: 15s
+    input_series:
+      - series: 'pg_stat_activity_count{datname="appdb", instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432", state="active"}'
+        values: '70+0x12'
+
+      - series: 'pg_settings_max_connections{instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432"}'
+        values: '100+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageHigh
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageCritical
+        exp_alerts: []
+
+  # Test 4: Connection usage at 85% should trigger warning only.
+  - name: postgres-connection-usage-warning
+    interval: 15s
+    input_series:
+      - series: 'pg_stat_activity_count{datname="appdb", instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432", state="active"}'
+        values: '85+0x12'
+
+      - series: 'pg_settings_max_connections{instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432"}'
+        values: '100+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageHigh
+        exp_alerts:
+          - exp_labels:
+              instance_name: pg-primary
+              severity: warning
+            exp_annotations:
+              summary: "PostgreSQL connection usage is high"
+              description: "PostgreSQL connection usage is above 80% and at or below 90% of max_connections. Instance: pg-primary."
+
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageCritical
+        exp_alerts: []
+
+  # Test 5: Exactly 90% should trigger warning, not critical.
+  - name: postgres-connection-usage-warning-boundary
+    interval: 15s
+    input_series:
+      - series: 'pg_stat_activity_count{datname="appdb", instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432", state="active"}'
+        values: '90+0x12'
+
+      - series: 'pg_settings_max_connections{instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432"}'
+        values: '100+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageHigh
+        exp_alerts:
+          - exp_labels:
+              instance_name: pg-primary
+              severity: warning
+            exp_annotations:
+              summary: "PostgreSQL connection usage is high"
+              description: "PostgreSQL connection usage is above 80% and at or below 90% of max_connections. Instance: pg-primary."
+
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageCritical
+        exp_alerts: []
+
+  # Test 6: Connection usage at 95% should trigger critical only.
+  - name: postgres-connection-usage-critical
+    interval: 15s
+    input_series:
+      - series: 'pg_stat_activity_count{datname="appdb", instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432", state="active"}'
+        values: '95+0x12'
+
+      - series: 'pg_settings_max_connections{instance="postgres_exporter:9187", instance_name="pg-primary", job="postgres", server="postgres:5432"}'
+        values: '100+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageHigh
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: PostgresConnectionUsageCritical
+        exp_alerts:
+          - exp_labels:
+              instance_name: pg-primary
+              severity: critical
+            exp_annotations:
+              summary: "PostgreSQL connection usage is critical"
+              description: "PostgreSQL connection usage is above 90% of max_connections. Instance: pg-primary."
